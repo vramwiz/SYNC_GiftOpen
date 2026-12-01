@@ -33,4 +33,4 @@ AviUtl2 で、リボン付きの箱や宝箱を立体的に開き、中から好
 
 ## ライセンス
 
-本体は GPL-3.0-only、AviUtl2 SDK 由来の定義は MIT ライセンスです。[LICENSE](LICENSE) と [第三者ライセンス](THIRD_PARTY_NOTICES.md)
+本体と自作の Delphi 用 SDK は GPL-3.0-only です。[LICENSE](LICENSE) と [共通基盤の由来](COMPONENT_NOTICES.md)

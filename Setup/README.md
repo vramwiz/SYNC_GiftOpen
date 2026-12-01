@@ -19,9 +19,7 @@ SYNC_GiftOpen/
   SYNC_GiftOpen.auf2
   README.md
   LICENSE
-  THIRD_PARTY_NOTICES.md
-  ThirdParty/
-    LICENSE.AviUtl2-SDK.txt
+  COMPONENT_NOTICES.md
 ```
 
 初回の公開タグは `v1.0.0` です。README のプレビューは同じタグの画像を参照します。GitHub リリースに ZIP とカタログ JSON を添付します。
