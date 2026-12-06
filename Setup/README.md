@@ -22,4 +22,4 @@ SYNC_GiftOpen/
   COMPONENT_NOTICES.md
 ```
 
-初回の公開タグは `v1.0.0` です。README のプレビューは同じタグの画像を参照します。GitHub リリースに ZIP とカタログ JSON を添付します。
+新しい版を配布する場合は、カタログの `version` 配列の末尾にタグ、公開日、AUF2 の項目を追加してから ZIP を作成します。配布用 README のプレビューは、そのタグの画像を参照します。GitHub リリースには生成した ZIP とカタログ JSON を添付します。

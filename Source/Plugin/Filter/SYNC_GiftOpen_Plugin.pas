@@ -18,7 +18,7 @@ uses
 
 type
   TTrack = (trWidth, trHeight, trDepth, trTransparency, trBefore, trOpen,
-    trEffectTime, trAmount, trRange, trPackageX, trPackageY, trPackageZ, trPackageScale,
+    trEffectTime, trAmount, trRange, trPackageScale,
     trEffectX, trEffectY, trEffectZ, trEffectScale);
 
   TGiftInstance = class
@@ -33,10 +33,8 @@ const
     '*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif;*.tiff;*.webp'+#0+
     'すべてのファイル (*.*)'+#0+'*.*'+#0#0;
   PackageNames: array[TGiftStyle] of PWideChar = (
-    'リボン付きプレゼント箱','包装紙付きプレゼント箱','手提げ紙袋',
-    '宝箱','四方向展開式の箱','破裂式の箱','キャンディ包み',
-    'リボンによる直接包装','包装紙による直接包装','透明フィルム包装','バスケット包装',
-    'クリスマスの靴下','カプセルトイ','くす玉');
+    'リボン箱','包装紙の箱','手提げ紙袋','宝箱','四方向展開','破裂式','キャンディ',
+    '直接リボン','直接包装紙','透明フィルム','バスケット','靴下','カプセル','くす玉');
   EffectNames: array[TGiftEffect] of PWideChar = (
     'なし','紙吹雪','紙テープ','キラキラ','星','ハート',
     '放射光','光の噴出','煙','シャボン玉','花びら','花火');
@@ -104,9 +102,6 @@ begin
   Result.Width := Track(trWidth,380);
   Result.Height := Track(trHeight,280);
   Result.Depth := Track(trDepth,245);
-  Result.PackageX := Track(trPackageX,0);
-  Result.PackageY := Track(trPackageY,0);
-  Result.PackageZ := Track(trPackageZ,0);
   Result.PackageScale := Track(trPackageScale,100)*0.01;
   Result.EffectX := Track(trEffectX,0);
   Result.EffectY := Track(trEffectY,0);
@@ -156,7 +151,7 @@ begin
   if not TableReady then
   begin
     SetupPluginTable(FILTER_FLAG_VIDEO or FILTER_FLAG_INPUT or FILTER_FLAG_USERDATA,
-      'プレゼント開封','SYNC','プレゼント開封 v1.0.0'+#13#10+
+      'プレゼント開封','SYNC','プレゼント開封 v1.0.1'+#13#10+
       '包装を立体で開封し、指定画像と演出を表示します。',
       ProcGiftVideo,nil);
     for Style := Low(TGiftStyle) to High(TGiftStyle) do
@@ -179,9 +174,6 @@ begin
     AddTrack(Tracks[trWidth],'包装幅',380,8,8192,1);
     AddTrack(Tracks[trHeight],'包装高さ',280,8,8192,1);
     AddTrack(Tracks[trDepth],'包装奥行き',245,8,8192,1);
-    AddTrack(Tracks[trPackageX],'包装X',0,-8192,8192,0.01);
-    AddTrack(Tracks[trPackageY],'包装Y',0,-8192,8192,0.01);
-    AddTrack(Tracks[trPackageZ],'包装Z',0,-8192,8192,0.01);
     AddTrack(Tracks[trPackageScale],'包装拡大率',100,0,1000,0.01);
     AddColor(Color1,'色1',$43,$38,$D9);
     AddColor(Color2,'色2',$67,$C2,$F7);

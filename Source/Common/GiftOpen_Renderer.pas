@@ -68,14 +68,6 @@ const
   CameraEffect = 'カメラ制御';
   UV: array[0..3,0..1] of Single = ((0,0),(0,1),(1,1),(1,0));
 
-function ModelToHost(const P: TVec): TVec;
-begin
-  // 造形に固定の傾きを持たせる。配置、カメラ、回転は以降すべてホストで処理する。
-  Result := V(P.X*0.963770896+P.Y*0.050372765+P.Z*0.261899799,
-    P.Y*0.982004235-P.Z*0.188858895,
-    -P.X*0.266731437+P.Y*0.182016730+P.Z*0.946427119);
-end;
-
 function DrawTransform(const Offset: TVec; Scale: Double): TDrawTransform;
 begin
   Result.Offset := Offset;
@@ -84,7 +76,7 @@ begin
 end;
 
 function BuildPaperPlanes(Mesh: TGiftMesh; const PaperFaces: TPaperFaceStarts;
-  const Axis: TVec; const Transform: TDrawTransform; out Planes: TPaperPlanes): Integer;
+  const Axis: TVec; Scale: Double; out Planes: TPaperPlanes): Integer;
 var
   FirstFace: Integer;
   Face: TFace;
@@ -95,12 +87,12 @@ begin
   for FirstFace in PaperFaces do
   begin
     Face := Mesh.Faces[FirstFace];
-    N := UnitVector(Cross(ModelToHost(Face.P[1]-Face.P[0]),ModelToHost(Face.P[2]-Face.P[0])));
+    N := Face.Normal;
     Facing := Dot(N,Axis);
     if Abs(Facing) < 1E-7 then Continue;
     if Facing < 0 then N := N*(-1);
     Planes[Result].Normal := N;
-    Planes[Result].Point := ModelToHost(Face.P[0])*Transform.Scale+Transform.Offset;
+    Planes[Result].Point := Face.P[0]*Scale;
     Inc(Result);
   end;
 end;
@@ -371,9 +363,9 @@ begin
     SetLength(FLight,Length(FOrder)*4);
     SetLength(FTexture,Length(FOrder)*4);
   end;
-  // 包装と演出の変換は、それぞれ出力座標の軸に沿って適用する。
+  // モデルは正面向きのローカル座標で送出し、視点と回転はホストに委ねる。
   Transforms[dpImage] := Default(TDrawTransform);
-  Transforms[dpPackage] := DrawTransform(V(S.PackageX,S.PackageY,S.PackageZ),S.PackageScale);
+  Transforms[dpPackage] := DrawTransform(V(0,0,0),S.PackageScale);
   BackLight := S.Effect in [geRays,geInnerGlow];
   AdditiveEffect := BackLight or (S.Effect = geFireworks);
   EffectOffset := V(S.EffectX,S.EffectY,S.EffectZ);
@@ -384,7 +376,7 @@ begin
   PlaneCount := 0;
   if not UseOpaquePass and (S.Style = gsPaperBox) and (S.PackageScale > 0) and
     (S.Opacity > 0) then
-    PlaneCount := BuildPaperPlanes(FMesh,FPaperFaces,Axis,Transforms[dpPackage],Planes);
+    PlaneCount := BuildPaperPlanes(FMesh,FPaperFaces,Axis,S.PackageScale,Planes);
   for I := FirstFace to FMesh.Faces.Count-1 do
   begin
     Face := FMesh.Faces[I];
@@ -403,7 +395,7 @@ begin
     else
     begin
       if Entry.Emissive and BackLight then Entry.Pass := dpassBackLight;
-      Center := ModelToHost((Face.P[0]+Face.P[1]+Face.P[2]+Face.P[3])*0.25);
+      Center := (Face.P[0]+Face.P[1]+Face.P[2]+Face.P[3])*0.25;
       Transform := @Transforms[Entry.Part];
       if Transform^.Active then
         Center := Center*Transform^.Scale+Transform^.Offset;
@@ -432,7 +424,7 @@ begin
       Transform := @Transforms[FOrder[I].Part];
       if not Entry.Textured then
       begin
-        N := ModelToHost(Face.Normal);
+        N := Face.Normal;
         if Dot(N,Axis) > 0 then N := N*(-1);
         if Entry.Finish = 3 then Lighting := Face.Paint.Tone
         else
@@ -444,7 +436,7 @@ begin
       end;
       for J := 0 to 3 do
       begin
-        P := ModelToHost(Face.P[J]);
+        P := Face.P[J];
         if Transform^.Active then P := P*Transform^.Scale+Transform^.Offset;
         if Entry.Textured then
         begin

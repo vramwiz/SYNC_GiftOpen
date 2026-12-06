@@ -15,7 +15,7 @@ type
     Effect: TGiftEffect;
     FileName: string;
     Width, Height, Depth: Double;
-    PackageX, PackageY, PackageZ, PackageScale: Double;
+    PackageScale: Double;
     EffectX, EffectY, EffectZ, EffectScale: Double;
     Color1, Color2, EffectColor: Cardinal; // $RRGGBB
     Opacity, BeforeSeconds, OpenSeconds, EffectSeconds: Double;

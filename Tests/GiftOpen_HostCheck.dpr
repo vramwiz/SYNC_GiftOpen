@@ -29,7 +29,7 @@ var
   Style, Effect, Mode: PFILTER_ITEM_SELECT;
   FileItem: PFILTER_ITEM_FILE;
   Alpha, Before, Opening, Duration, Amount: PFILTER_ITEM_TRACK;
-  PackageX, PackageY, PackageZ, PackageScale: PFILTER_ITEM_TRACK;
+  PackageScale: PFILTER_ITEM_TRACK;
   EffectX, EffectY, EffectZ, EffectScale: PFILTER_ITEM_TRACK;
   Color: PFILTER_ITEM_COLOR;
   WhiteReady, CallbackFailed, CameraOn: Boolean;
@@ -426,7 +426,24 @@ begin
     SameValue(After.Z,Before.Z*Scale+Z,0.001);
 end;
 
-procedure CheckPackageTransform(Seconds: Double);
+procedure CheckFrontFacingBox(const Name: string);
+var
+  Q: TQuad;
+  A, B, C: TPoint;
+begin
+  for Q in Quads do
+  begin
+    A := Q.Point[0];
+    B := Q.Point[1];
+    C := Q.Point[2];
+    // 正面の大きな面は軸に平行で、画像より手前の平面にある。
+    if (A.Z < -1) and SameValue(A.Z,B.Z,0.001) and SameValue(A.Z,C.Z,0.001) and
+      (Abs((B.X-A.X)*(C.Y-A.Y)-(B.Y-A.Y)*(C.X-A.X)) > 1000) then Exit;
+  end;
+  Require(False,'missing front-facing wall: '+Name);
+end;
+
+procedure CheckPackageScale(Seconds: Double);
 var
   BeforeLow, BeforeHigh, AfterLow, AfterHigh: TPoint;
   ImageDigest, Initial: UInt64;
@@ -434,24 +451,17 @@ begin
   Initial := DrawAt(Seconds);
   ImageDigest := CardDigest;
   ColorBounds(BeforeLow,BeforeHigh);
-  PackageX^.Value := 53.25;
-  PackageY^.Value := -28.5;
-  PackageZ^.Value := 104.75;
   PackageScale^.Value := 135.5;
   DrawAt(Seconds);
-  Require((TexCount = 1) and (CardDigest = ImageDigest),'image is independent of package transform');
+  Require((TexCount = 1) and (CardDigest = ImageDigest),'image is independent of package scale');
   ColorBounds(AfterLow,AfterHigh);
-  Require(MatchesTransform(BeforeLow,AfterLow,53.25,-28.5,104.75,1.355) and
-    MatchesTransform(BeforeHigh,AfterHigh,53.25,-28.5,104.75,1.355),
-    'package uses local X, Y, Z and uniform scale');
+  Require(MatchesTransform(BeforeLow,AfterLow,0,0,0,1.355) and
+    MatchesTransform(BeforeHigh,AfterHigh,0,0,0,1.355),'package uses uniform scale around the origin');
   PackageScale^.Value := 0;
   DrawAt(Seconds);
   Require((ColorVerts = 0) and (TexCount = 1) and (CardDigest = ImageDigest),'zero scale hides package only');
-  PackageX^.Value := 0;
-  PackageY^.Value := 0;
-  PackageZ^.Value := 0;
   PackageScale^.Value := 100;
-  Require(DrawAt(Seconds) = Initial,'restoring local transform restores the frame');
+  Require(DrawAt(Seconds) = Initial,'restoring package scale restores the frame');
 end;
 
 procedure CheckEffectTransform(Seconds: Double; Initial, WithoutEffect: UInt64;
@@ -586,10 +596,8 @@ end;
 procedure Test(Init: TInit);
 const
   PackageNames: array[0..13] of string = (
-    'リボン付きプレゼント箱','包装紙付きプレゼント箱','手提げ紙袋',
-    '宝箱','四方向展開式の箱','破裂式の箱','キャンディ包み',
-    'リボンによる直接包装','包装紙による直接包装','透明フィルム包装','バスケット包装',
-    'クリスマスの靴下','カプセルトイ','くす玉');
+    'リボン箱','包装紙の箱','手提げ紙袋','宝箱','四方向展開','破裂式','キャンディ',
+    '直接リボン','直接包装紙','透明フィルム','バスケット','靴下','カプセル','くす玉');
   EffectNames: array[0..11] of string = (
     'なし','紙吹雪','紙テープ','キラキラ','星','ハート','放射光','光の噴出','煙','シャボン玉','花びら','花火');
 var
@@ -601,9 +609,6 @@ begin
   Style := Item('包装スタイル');
   Effect := Item('演出スタイル');
   FileItem := Item('画像ファイル');
-  PackageX := Item('包装X');
-  PackageY := Item('包装Y');
-  PackageZ := Item('包装Z');
   PackageScale := Item('包装拡大率');
   EffectX := Item('演出X');
   EffectY := Item('演出Y');
@@ -617,8 +622,9 @@ begin
   Mode := Item('演出色モード');
   Color := Item('演出色');
   Require((Style^.Value = 0) and (Effect^.Value = 1) and (Alpha^.Value = 0),'style defaults');
-  Require((PackageX^.Value = 0) and (PackageY^.Value = 0) and (PackageZ^.Value = 0) and
-    (PackageScale^.Value = 100),'package transform defaults');
+  Require((FindItem('包装X') = nil) and (FindItem('包装Y') = nil) and
+    (FindItem('包装Z') = nil),'obsolete package position settings are still registered');
+  Require(PackageScale^.Value = 100,'package scale default');
   Require((EffectX^.Value = 0) and (EffectY^.Value = 0) and (EffectZ^.Value = 0) and
     (EffectScale^.Value = 100),'effect transform defaults');
   Require((Before^.Value = 1) and (Opening^.Value = 1) and (Duration^.Value = 1) and
@@ -660,6 +666,8 @@ begin
     D0 := DrawAt(0);
     D := DrawAt(0.999);
     Require((D0 = D) and (TexCount = 1) and (ColorVerts > 0),Format('closed package %d',[I]));
+    if I in [0,1,3,4,5] then CheckFrontFacingBox(PackageNames[I]);
+    for J := 0 to 3 do Require(Card.Point[J].Z = 0,'gift image must face the front');
     StaticCard := CardDigest;
     Closed := Covered;
     if I = 1 then CheckPrintedPaper;
@@ -667,7 +675,7 @@ begin
     D := DrawAt(1.6);
     Require((D <> D0) and (TexCount = 1) and (CardDigest = StaticCard),Format('opening package %d',[I]));
     if I = 1 then CheckPrintedPaper;
-    CheckPackageTransform(1.6);
+    CheckPackageScale(1.6);
     D := DrawAt(2);
     Require((D <> D0) and (ColorVerts > 0) and (CardDigest = StaticCard),Format('open package %d',[I]));
     Opened := Covered;
@@ -678,17 +686,7 @@ begin
     DrawAt(0.5);
     Require((TexCount = 1) and (ColorVerts > 0),Format('transparent package %d',[I]));
     if I = 1 then CheckPrintedPaper;
-    if I = 0 then
-    begin
-      CheckTransparentOrdering;
-      PackageZ^.Value := 600;
-      DrawAt(0.5);
-      Require(CardOrder = Quads.Count,'moving back in Z draws the package before the image');
-      PackageZ^.Value := -600;
-      DrawAt(0.5);
-      Require(CardOrder = 0,'moving forward in Z draws the package after the image');
-      PackageZ^.Value := 0;
-    end;
+    if I = 0 then CheckTransparentOrdering;
     Alpha^.Value := 100;
     DrawAt(0.5);
     Require(TexCount = 1,Format('hidden package body %d',[I]));
@@ -702,7 +700,7 @@ begin
     DrawAt(2.0);
     J := Covered;
     Writeln(Format('%2d coverage closed=%2d/%2d opened=%2d/%2d',[I,Closed,More,Opened,J]));
-    if PackageNames[I] = 'バスケット包装' then
+    if PackageNames[I] = 'バスケット' then
       Require(More < 81,'basket opening exposes the gift from above')
     else if (Closed < 81) or (More < 81) then Inc(CoverageIssues);
     if (Opened > 0) or (J > 0) then Inc(CoverageIssues);
@@ -750,7 +748,7 @@ begin
   Writeln(Format('PASS: registration, %d styles, 11 effects, seek, texture, alpha, timing and camera ABI. Coverage issues: %d',
     [Length(PackageNames),CoverageIssues]));
   Writeln('PASS: basket is open at the top before opening.');
-  Writeln('PASS: package-only transform, transparent Z order and printed paper draw order.');
+  Writeln('PASS: front-facing boxes, package scale, transparent Z order and printed paper draw order.');
   Writeln('PASS: one image file setting.');
   Writeln('PASS: independent effect transform and depth order for all 11 effects.');
   Writeln('PASS: streamer growth, light behind the image, and sustained additive fireworks.');

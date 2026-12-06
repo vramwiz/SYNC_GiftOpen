@@ -147,7 +147,7 @@ var
     Q := (H+0.96)/1.88;
     Inset := 0.028*Folio*Q;
     Result := T.Apply(RotateY(V(X+Inset+U*(2.08/Bands-2*Inset),H,
-      Mix(-1.04,-1.055,Q)),Angle));
+      -1.04-0.015*Folio*Q),Angle));
   end;
 
 begin
@@ -156,9 +156,9 @@ begin
     PaperFaces[Side] := Mesh.Faces.Count;
     Angle := Side*Pi/2;
     Folio := Phase(P,0.04+Side*0.045,0.83+Side*0.04);
-    Shift := RotateY(V(0.23*Folio,-0.10*Folio,-2.6*Folio),Angle);
+    Shift := RotateY(V(0.23*Folio,0.55*Folio,-2.6*Folio),Angle);
     T := Pose(RotateY(V(0,0.93,-1.04),Angle),Shift,
-      V(Cos(Angle)*0.98*Folio,0.54*Folio,-Sin(Angle)*0.98*Folio));
+      V(Cos(Angle)*1.26*Folio,0.54*Folio,-Sin(Angle)*1.26*Folio));
     for Col := 0 to Bands-1 do
     begin
       X := -1.04+Col*2.08/Bands;
@@ -293,6 +293,8 @@ begin
       Y := (GiftRandom(4*Side+I,5)-0.5)*1.25;
       Rise := V(X*Q,-0.94*Sin(Pi*Q)+Y*Q,0);
       Shift := Outs*(2.9*Q)+Rise;
+      // 手前の破片を四方へ散らして、正面から画像が見えるようにする。
+      if Side = 0 then Shift := Shift+(Corner[I]+Corner[(I+1) mod 4]-Center*2)*Q;
       T := Pose(Center,Shift,V((0.8+Y)*Q,0.7*X*Q,1.5*X*Q));
       B := T.Apply(Center+(Corner[I]-Center)*Gap);
       C := T.Apply(Center+(Corner[(I+1) mod 4]-Center)*Gap);
@@ -450,7 +452,7 @@ begin
   Inner := Shade(Body,0.62);
   Trim := Paint(S.Color2,1,1);
   Lower := Phase(P,0.18,1);
-  Base := Pose(V(0,0,0),V(0,1.48*Lower,0),V(0,0,0));
+  Base := Pose(V(0,0,0),V(0,1.72*Lower,0),V(0,0,0));
   Top := -0.64;
   Bottom := 0.97;
   Floor(Mesh,Base,0.91,Bottom,0.08,Body,Inner);
